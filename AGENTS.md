@@ -145,3 +145,49 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## Fork Sync & Branding Rules (Poordooytify)
+
+This repository (`hubert17/poordooytify-android`) is a fork of `eddyizm/tempus` (`upstream`). All fork customizations live across **44 files** organized in 6 layers below. When syncing a new `upstream` release, the preferred workflow is to branch directly from the upstream tag (`git checkout -b poordooytify-<version> <tag>`), re-apply these 6 layers cleanly, and audit `git diff --name-only <tag>..HEAD` against this manifest.
+
+### Complete Customization Manifest (44 Files)
+
+1. **Layer 1 — Tracking & Repo (2 files)**:
+   - `AGENTS.md` — Fork sync rules, customization manifest, and release tag workflow.
+   - `.gitignore` — Ignore `*.jks` and `*.keystore` signing files.
+2. **Layer 2 — Build & Tempus-Only CI (3 files)**:
+   - `app/build.gradle` — `tempus` flavor `applicationId = 'com.hubert17.poordooytify'` (installs side-by-side with official Tempus) and fork `versionCode` / `versionName` (`<upstream>-poordooytify.<n>`).
+   - `.github/workflows/github_release.yml` — Tempus-only release build (`assembleTempusRelease`), `workflow_dispatch`, outputs `poordooytify-release.apk` and `mapping_Poordooytify.txt.gz`, `draft: false`.
+   - `.github/workflows/github_prerelease.yml` — Tempus-only debug prerelease build (`assembleTempusDebug`), without `degoogled` or `play` workflow steps.
+3. **Layer 3 — Custom Icons & Drawables (6 files)**:
+   - `app/src/main/res/drawable/ic_launcher_background.xml`
+   - `app/src/main/res/drawable/ic_launcher_foreground.xml`
+   - `app/src/main/res/drawable/ic_launcher_monochrome.xml`
+   - `app/src/main/res/drawable/ic_splash_logo.xml`
+   - `app/src/main/res/drawable/ic_toolbar_tempo.xml`
+   - `app/src/main/res/drawable/logo.xml`
+4. **Layer 4 — Strings, Copy & Client Branding (28 files)**:
+   - `<string name="app_name">Poordooytify</string>` across `app/src/main/res/values/strings.xml` and all 18 localized string files (`values-az`, `values-b+es+419`, `values-ca`, `values-de`, `values-es-rES`, `values-eu`, `values-fr`, `values-it`, `values-ja`, `values-ko`, `values-pl`, `values-pt`, `values-ro`, `values-ru`, `values-sv`, `values-tr`, `values-zh-rTW`, `values-zh`).
+   - `app/src/main/res/values/strings.xml` — `default_server_url` (`https://music.bernardgabon.com`), custom login strings (`login_missing_credentials`, `login_sign_in_button`, `login_signing_in`), `settings_github_link` (`https://github.com/hubert17/poordooytify-android`), `settings_support_discussion_link` (`https://github.com/hubert17/poordooytify-android/issues`), `la_backups_section_storage_placeholder` (`/storage/emulated/0/Poordooytify/Backups`), and Poordooytify-branded UI/widget/crash/about copy.
+   - `app/src/main/res/values/lan_strings.xml` — 3 Poordooytify LAN remote strings (`lan_update_both`, `lan_available`, `lan_tls_error`).
+   - `app/src/main/java/com/eddyizm/tempus/ui/login/LoginBackupFragment.kt` — Default settings export filename `"poordooytify_settings_$date.json"`.
+   - `app/src/main/java/com/eddyizm/tempus/github/Github.java` — `OWNER = "hubert17"`, `REPO = "poordooytify-android"`.
+   - `app/src/main/java/com/eddyizm/tempus/ui/dialog/GithubTempoUpdateDialog.java` — Neutral support/donation button removed.
+   - `app/src/main/java/com/eddyizm/tempus/subsonic/SubsonicPreferences.java` — `clientName = "Poordooytify"`.
+   - `app/src/main/java/com/eddyizm/tempus/service/BaseMediaService.kt` & `app/src/main/java/com/eddyizm/tempus/util/DownloadUtil.java` — `User-Agent: Poordooytify/1.0`.
+   - `app/src/tempus/java/com/eddyizm/tempus/repository/AutomotiveRepository.java` & `app/src/tempus/java/com/eddyizm/tempus/service/MediaBrowserTree.kt` — `"By Poordooytify"` Android Auto mix artist labels.
+5. **Layer 5 — UI Defaults & Toolbar (3 files)**:
+   - `app/src/main/java/com/eddyizm/tempus/util/Preferences.kt` — `podcast_section_visibility` and `radio_section_visibility` default to `false` (Home starts Music-only with tab bar hidden); `DYNAMIC_COLOR_ACCENT` defaults to `false`; `COLOR_ACCENT` defaults to `"HEX:#22C57E"`.
+   - `app/src/main/res/xml/global_preferences.xml` — `podcast_section_visibility` and `radio_section_visibility` `android:defaultValue="false"`.
+   - `app/src/main/java/com/eddyizm/tempus/ui/fragment/ToolbarFragment.java` — Shows logged-in username subtitle instead of server name when no multi-library selector is active.
+6. **Layer 6 — Minimalist Fixed-Server Login (2 files)**:
+   - `app/src/main/res/layout/fragment_login.xml` & `app/src/main/java/com/eddyizm/tempus/ui/fragment/LoginFragment.java` — Username + password only against `default_server_url` (`DEFAULT_SERVER_ID = "poordooytify_default_server"`), no server list / multi-server UI, and no `LoginActivity` launcher shortcut.
+
+### Flag & Ask on Conflicts/Overwrites
+- Never silently overwrite any of the 44 fork customization files listed above.
+- If an `upstream` sync introduces a merge conflict or upstream change affecting any of these files (or `app/build.gradle` / `strings.xml`), **stop, flag the affected lines, and ask the user** how to proceed before finalizing the sync.
+
+## Git Push & Release Tag Workflow (Poordooytify)
+
+- **`"git push"`**: Push commits to `origin main` only (`git push origin main`). Do **not** create or push any `v*` release tags.
+- **`"git push tag release"`**: Push `main` to `origin` **and** create/push a `v*` release tag (e.g., `v4.32.0` or the next version tag, matching `versionName` in `app/build.gradle`) to `origin` so `.github/workflows/github_release.yml` runs and publishes `app-tempus-release.apk`.
