@@ -78,7 +78,7 @@ class LoginBackupFragment : Fragment() {
 
         binding.btnExport.setOnClickListener {
             val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-            val defaultFileName = "tempus_settings_$date.json"
+            val defaultFileName = "poordooytify_settings_$date.json"
             settingsExportLauncher.launch(defaultFileName)
         }
 
