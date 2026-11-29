@@ -34,19 +34,25 @@ public class LoginFragment extends Fragment {
     private static final String DEFAULT_SERVER_ID = "poordooytify_default_server";
 
     private FragmentLoginBinding bind;
-    private MainActivity activity;
     private LoginViewModel loginViewModel;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
         loginViewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
         bind = FragmentLoginBinding.inflate(inflater, container, false);
 
         applySystemInsets();
         prefillUsername();
         setupActions();
+
+        loginViewModel.getLoginSucceeded().observe(getViewLifecycleOwner(), succeeded -> {
+            if (!Boolean.TRUE.equals(succeeded)) return;
+            loginViewModel.setLoginSucceeded(false);
+            if (isAdded()) {
+                ((MainActivity) requireActivity()).goFromLogin();
+            }
+        });
 
         return bind.getRoot();
     }
@@ -112,6 +118,7 @@ public class LoginFragment extends Fragment {
         }
 
         String serverUrl = getString(R.string.default_server_url);
+        String appName = getString(R.string.app_name);
         setLoading(true);
         saveServerPreference(serverUrl, username, password);
 
@@ -134,7 +141,7 @@ public class LoginFragment extends Fragment {
             public void onSuccess(String resolvedPassword, String token, String salt) {
                 loginViewModel.addServer(new Server(
                         DEFAULT_SERVER_ID,
-                        getString(R.string.app_name),
+                        appName,
                         username,
                         resolvedPassword != null ? resolvedPassword : password,
                         serverUrl,
@@ -145,9 +152,7 @@ public class LoginFragment extends Fragment {
                         null
                 ));
                 new PlaylistRepository().refreshAllPlaylists();
-                if (activity != null && isAdded()) {
-                    activity.goFromLogin();
-                }
+                loginViewModel.setLoginSucceeded(true);
             }
         });
     }
