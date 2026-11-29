@@ -793,7 +793,7 @@ object Preferences {
 
     @JvmStatic
     fun isPodcastSectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(PODCAST_SECTION_VISIBILITY, true)
+        return App.getInstance().preferences.getBoolean(PODCAST_SECTION_VISIBILITY, false)
     }
 
     @JvmStatic
@@ -803,7 +803,7 @@ object Preferences {
 
     @JvmStatic
     fun isRadioSectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(RADIO_SECTION_VISIBILITY, true)
+        return App.getInstance().preferences.getBoolean(RADIO_SECTION_VISIBILITY, false)
     }
 
     @JvmStatic
@@ -1273,7 +1273,7 @@ object Preferences {
 
     @JvmStatic
     fun isDynamicColorAccent(): Boolean {
-        return App.getInstance().preferences.getBoolean(DYNAMIC_COLOR_ACCENT, true)
+        return App.getInstance().preferences.getBoolean(DYNAMIC_COLOR_ACCENT, false)
     }
 
     @JvmStatic
@@ -1293,7 +1293,7 @@ object Preferences {
 
     @JvmStatic
     fun getColorAccent(): String {
-        return App.getInstance().preferences.getString(COLOR_ACCENT, "DYNAMIC") ?: "DYNAMIC"
+        return App.getInstance().preferences.getString(COLOR_ACCENT, "HEX:#22C57E") ?: "HEX:#22C57E"
     }
 
     @JvmStatic
