@@ -189,6 +189,18 @@ public class PlaylistRepository {
         return playlistDao.getSortedPlaylistsPreview(sortOrder, normalizedCurrentUser(), limit);
     }
 
+    public LiveData<List<Playlist>> getOwnedSortedPlaylists(String sortOrder) {
+        return playlistDao.getOwnedSortedPlaylists(sortOrder, normalizedCurrentUser());
+    }
+
+    public LiveData<List<Playlist>> getOwnedPlaylistsPreview(String sortOrder, int limit) {
+        return playlistDao.getOwnedPlaylistsPreview(sortOrder, normalizedCurrentUser(), limit);
+    }
+
+    public LiveData<List<Playlist>> getNonOwnedPlaylistsPreview(String sortOrder, int limit) {
+        return playlistDao.getNonOwnedPlaylistsPreview(sortOrder, normalizedCurrentUser(), limit);
+    }
+
     public MutableLiveData<List<Child>> getPlaylistSongs(String id) {
         return getPlaylistSongs(id, true);
     }

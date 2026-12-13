@@ -104,4 +104,22 @@ class PlaylistOwnershipUtilTest {
 
         assertEquals(listOf("4", "3", "2", "1"), sorted.map { it.id })
     }
+
+    @Test
+    fun filterOwnedAndNonOwned_separatesAdminOwnedTaggedPlaylistsProperly() {
+        val mineTagged = Playlist("1", "Late Night Mix (@hubert17)", 60L, null).apply { owner = "admin" }
+        val mineUntagged = Playlist("2", "Roadtrip", 60L, null).apply { owner = "hubert17" }
+        val shared = Playlist("3", "Community Vibes", 60L, null).apply { owner = "admin" }
+        val otherTaggedAdminOwner = Playlist("4", "Chill Jazz (@alice)", 60L, null).apply { owner = "hubert17" }
+
+        val all = listOf(mineTagged, mineUntagged, shared, otherTaggedAdminOwner)
+        assertEquals(
+            listOf("1", "2"),
+            PlaylistOwnershipUtil.filterOwned(all, "hubert17").map { it.id },
+        )
+        assertEquals(
+            listOf("3", "4"),
+            PlaylistOwnershipUtil.filterNonOwned(all, "hubert17").map { it.id },
+        )
+    }
 }

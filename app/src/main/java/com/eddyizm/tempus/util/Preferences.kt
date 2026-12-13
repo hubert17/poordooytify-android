@@ -816,7 +816,7 @@ object Preferences {
 
     @JvmStatic
     fun isMusicDirectorySectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(MUSIC_DIRECTORY_SECTION_VISIBILITY, true)
+        return App.getInstance().preferences.getBoolean(MUSIC_DIRECTORY_SECTION_VISIBILITY, false)
     }
 
     @JvmStatic

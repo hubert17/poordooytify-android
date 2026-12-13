@@ -91,6 +91,16 @@ object PlaylistOwnershipUtil {
         )
     }
 
+    @JvmStatic
+    fun filterOwned(playlists: List<Playlist>, currentUser: String?): List<Playlist> {
+        return playlists.filter { parse(it.name, it.owner, currentUser).tier == OwnershipTier.MINE }
+    }
+
+    @JvmStatic
+    fun filterNonOwned(playlists: List<Playlist>, currentUser: String?): List<Playlist> {
+        return playlists.filter { parse(it.name, it.owner, currentUser).tier != OwnershipTier.MINE }
+    }
+
     private fun normalizeUser(raw: String?): String? {
         var s = raw?.trim().orEmpty()
         while (s.startsWith("@")) {

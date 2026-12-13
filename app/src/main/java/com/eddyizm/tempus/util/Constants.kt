@@ -53,6 +53,7 @@ object Constants {
     const val GENRE_ORDER_BY_RANDOM = "GENRE_ORDER_BY_RANDOM"
 
     const val PLAYLIST_ALL = "ALL"
+    const val PLAYLIST_MINE = "MINE"
     const val PLAYLIST_DOWNLOADED = "DOWNLOADED"
     const val PLAYLIST_ORDER_BY_NAME = "ORDER_BY_NAME"
     const val PLAYLIST_ORDER_BY_RANDOM = "ORDER_BY_RANDOM"

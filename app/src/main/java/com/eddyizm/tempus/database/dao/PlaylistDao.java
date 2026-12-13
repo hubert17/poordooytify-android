@@ -111,4 +111,71 @@ public interface PlaylistDao {
        "LIMIT :limit")
     LiveData<List<Playlist>> getSortedPlaylistsPreview(String sortMethod, String currentUser, int limit);
 
+    /**
+     * Owned-only full list query used by the "My Playlists" catalogue screen.
+     */
+    @Query("SELECT p.*, (pp.playlistId IS NOT NULL) AS isPinned " +
+       "FROM playlist p " +
+       "LEFT JOIN pinned_playlist pp ON p.id = pp.playlistId " +
+       "WHERE (:currentUser != '' AND (" +
+       "  LOWER(TRIM(p.name)) LIKE '% (@' || LOWER(:currentUser) || ')' " +
+       "  OR (TRIM(p.name) NOT LIKE '% (@%)' AND LOWER(IFNULL(p.owner, '')) = LOWER(:currentUser))" +
+       ")) " +
+       "ORDER BY " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_PINNED' THEN pp.playlistId IS NOT NULL END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN LOWER(p.name) END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_DATE' THEN p.created END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_SONGS' THEN p.songCount END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_PLAYED' THEN p.lastPlayed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_UPDATED' THEN p.changed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_BOTH' THEN MAX(p.lastPlayed, IFNULL(p.changed, 0)) END DESC")
+    LiveData<List<Playlist>> getOwnedSortedPlaylists(String sortMethod, String currentUser);
+
+    /**
+     * Owned-only preview query used by the top "My Playlists" section in LibraryFragment.
+     */
+    @Query("SELECT p.*, (pp.playlistId IS NOT NULL) AS isPinned " +
+       "FROM playlist p " +
+       "LEFT JOIN pinned_playlist pp ON p.id = pp.playlistId " +
+       "WHERE (:currentUser != '' AND (" +
+       "  LOWER(TRIM(p.name)) LIKE '% (@' || LOWER(:currentUser) || ')' " +
+       "  OR (TRIM(p.name) NOT LIKE '% (@%)' AND LOWER(IFNULL(p.owner, '')) = LOWER(:currentUser))" +
+       ")) " +
+       "ORDER BY " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_PINNED' THEN pp.playlistId IS NOT NULL END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN LOWER(p.name) END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_DATE' THEN p.created END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_SONGS' THEN p.songCount END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_PLAYED' THEN p.lastPlayed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_UPDATED' THEN p.changed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_BOTH' THEN MAX(p.lastPlayed, IFNULL(p.changed, 0)) END DESC " +
+       "LIMIT :limit")
+    LiveData<List<Playlist>> getOwnedPlaylistsPreview(String sortMethod, String currentUser, int limit);
+
+    /**
+     * Non-owned preview query (Shared and Others only) used by the bottom "Playlists" section
+     * in LibraryFragment so owned playlists are not duplicated on the same screen.
+     */
+    @Query("SELECT p.*, (pp.playlistId IS NOT NULL) AS isPinned " +
+       "FROM playlist p " +
+       "LEFT JOIN pinned_playlist pp ON p.id = pp.playlistId " +
+       "WHERE NOT (:currentUser != '' AND (" +
+       "  LOWER(TRIM(p.name)) LIKE '% (@' || LOWER(:currentUser) || ')' " +
+       "  OR (TRIM(p.name) NOT LIKE '% (@%)' AND LOWER(IFNULL(p.owner, '')) = LOWER(:currentUser))" +
+       ")) " +
+       "ORDER BY " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_PINNED' THEN pp.playlistId IS NOT NULL END DESC, " +
+       "CASE WHEN TRIM(p.name) LIKE '% (@%)' THEN 2 ELSE 1 END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN LOWER(p.name) END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_DATE' THEN p.created END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_SONGS' THEN p.songCount END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_PLAYED' THEN p.lastPlayed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_LAST_UPDATED' THEN p.changed END DESC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_BOTH' THEN MAX(p.lastPlayed, IFNULL(p.changed, 0)) END DESC " +
+       "LIMIT :limit")
+    LiveData<List<Playlist>> getNonOwnedPlaylistsPreview(String sortMethod, String currentUser, int limit);
+
 }

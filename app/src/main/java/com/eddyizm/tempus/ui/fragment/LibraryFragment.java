@@ -41,6 +41,7 @@ import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.LibraryViewModel;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.List;
 import java.util.Objects;
@@ -59,6 +60,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private AlbumAdapter albumAdapter;
     private ArtistAdapter artistAdapter;
     private GenreAdapter genreAdapter;
+    private PlaylistHorizontalAdapter myPlaylistHorizontalAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
 
     private MaterialToolbar materialToolbar;
@@ -86,6 +88,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
+        initMyPlaylistView();
         initMusicFolderView();
         initAlbumView();
         initArtistView();
@@ -129,6 +132,19 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
             activity.navController.navigate(R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
         });
+        bind.myPlaylistCatalogueTextViewClickable.setOnClickListener(v -> {
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.PLAYLIST_MINE, Constants.PLAYLIST_MINE);
+            activity.navController.navigate(R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
+        });
+        bind.myPlaylistEmptyCta.setOnClickListener(v -> {
+            BottomNavigationView bottomNav = activity.findViewById(R.id.bottom_navigation);
+            if (bottomNav != null && bottomNav.getVisibility() == View.VISIBLE) {
+                bottomNav.setSelectedItemId(R.id.createPlaylistFragment);
+            } else {
+                activity.navController.navigate(R.id.createPlaylistFragment);
+            }
+        });
 
         // Album
         bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
@@ -157,6 +173,15 @@ public class LibraryFragment extends Fragment implements ClickCallback {
             Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
         );
 
+        // My Playlists
+        bind.myPlaylistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
+            libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
+            return true;
+        });
+        bind.myPlaylistCatalogueSampleTextViewRefreshable.setOnClickListener(v ->
+            Toast.makeText(requireContext(), R.string.library_toast_long_press_to_refresh, Toast.LENGTH_SHORT).show()
+        );
+
         // Playlist
         bind.playlistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
             libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
@@ -174,6 +199,32 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
 
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+    }
+
+    private void initMyPlaylistView() {
+        bind.myPlaylistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        bind.myPlaylistRecyclerView.setHasFixedSize(true);
+
+        myPlaylistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
+        bind.myPlaylistRecyclerView.setAdapter(myPlaylistHorizontalAdapter);
+        libraryViewModel.getMyPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
+            if (bind == null) return;
+            if (playlists == null) {
+                bind.libraryMyPlaylistSector.setVisibility(View.GONE);
+            } else if (playlists.isEmpty()) {
+                bind.libraryMyPlaylistSector.setVisibility(View.VISIBLE);
+                bind.myPlaylistEmptyCta.setVisibility(View.VISIBLE);
+                bind.myPlaylistRecyclerView.setVisibility(View.GONE);
+                bind.myPlaylistCatalogueTextViewClickable.setVisibility(View.GONE);
+                myPlaylistHorizontalAdapter.setItems(playlists);
+            } else {
+                bind.libraryMyPlaylistSector.setVisibility(View.VISIBLE);
+                bind.myPlaylistEmptyCta.setVisibility(View.GONE);
+                bind.myPlaylistRecyclerView.setVisibility(View.VISIBLE);
+                bind.myPlaylistCatalogueTextViewClickable.setVisibility(View.VISIBLE);
+                myPlaylistHorizontalAdapter.setItems(playlists);
+            }
+        });
     }
 
     private void initMusicFolderView() {

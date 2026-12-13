@@ -250,6 +250,8 @@
     <string name="library_title_genre">Genres</string>
     <string name="library_title_genre_see_all_button">See all</string>
     <string name="library_title_music_folder">Music folders</string>
+    <string name="library_title_my_playlists">My Playlists</string>
+    <string name="library_my_playlists_empty_cta">Create your first playlist</string>
     <string name="library_title_playlist">Playlists</string>
     <string name="library_title_playlist_see_all_button">See all</string>
     <string name="library_toast_long_press_to_refresh">Long press to refresh</string>

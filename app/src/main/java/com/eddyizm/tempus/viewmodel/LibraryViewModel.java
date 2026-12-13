@@ -39,6 +39,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
     private final MutableLiveData<Indexes> indexes = new MutableLiveData<>(null);
+    private LiveData<List<Playlist>> myPlaylistSample;
     private LiveData<List<Playlist>> playlistSample;
     private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
@@ -136,10 +137,22 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     @OptIn(markerClass = UnstableApi.class)
+    public LiveData<List<Playlist>> getMyPlaylistSample(LifecycleOwner owner) {
+        if (myPlaylistSample == null) {
+            playlistRepository.refreshAllPlaylists();
+            myPlaylistSample = playlistRepository.getOwnedPlaylistsPreview(Constants.PLAYLIST_ORDER_BY_LAST_UPDATED, 5);
+        }
+
+        return myPlaylistSample;
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
     public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
         if (playlistSample == null) {
-            playlistRepository.refreshAllPlaylists();
-            playlistSample = playlistRepository.getSortedPlaylistsPreview(Constants.PLAYLIST_ORDER_BY_LAST_UPDATED, 10);
+            if (myPlaylistSample == null) {
+                playlistRepository.refreshAllPlaylists();
+            }
+            playlistSample = playlistRepository.getNonOwnedPlaylistsPreview(Constants.PLAYLIST_ORDER_BY_LAST_UPDATED, 10);
         }
 
         return playlistSample;

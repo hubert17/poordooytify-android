@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
 import androidx.media3.common.util.UnstableApi;
@@ -21,9 +22,9 @@ import java.util.List;
 public class PlaylistCatalogueViewModel extends AndroidViewModel {
     private PlaylistRepository playlistRepository = new PlaylistRepository();
 
-    private String type;
-
+    private final MutableLiveData<String> playlistType = new MutableLiveData<>(Constants.PLAYLIST_ALL);
     private final MutableLiveData<String> sortOrder = new MutableLiveData<>(Constants.PLAYLIST_ORDER_BY_NAME);
+    private final MediatorLiveData<String> queryTrigger = new MediatorLiveData<>();
 
     private final MutableLiveData<List<Playlist>> playlistList = new MutableLiveData<>(null);
 
@@ -32,9 +33,24 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
         String currentPref = Preferences.getHomeSortPlaylists();
         sortOrder.setValue(currentPref);
         playlistRepository = new PlaylistRepository();
+
+        queryTrigger.addSource(playlistType, type -> updateQueryTrigger());
+        queryTrigger.addSource(sortOrder, order -> updateQueryTrigger());
+        updateQueryTrigger();
     }
 
-    private final LiveData<List<Playlist>> sortedPlaylistList = Transformations.switchMap(sortOrder, order -> {
+    private void updateQueryTrigger() {
+        String currentType = playlistType.getValue() != null ? playlistType.getValue() : Constants.PLAYLIST_ALL;
+        String currentOrder = sortOrder.getValue() != null ? sortOrder.getValue() : Constants.PLAYLIST_ORDER_BY_NAME;
+        queryTrigger.setValue(currentType + "|" + currentOrder);
+    }
+
+    private final LiveData<List<Playlist>> sortedPlaylistList = Transformations.switchMap(queryTrigger, key -> {
+        String currentType = playlistType.getValue();
+        String order = sortOrder.getValue() != null ? sortOrder.getValue() : Constants.PLAYLIST_ORDER_BY_NAME;
+        if (Constants.PLAYLIST_MINE.equals(currentType)) {
+            return playlistRepository.getOwnedSortedPlaylists(order);
+        }
         return playlistRepository.getSortedPlaylists(order);
     });
 
@@ -57,10 +73,10 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
     }
 
     public void setType(String type) {
-        this.type = type;
+        playlistType.setValue(type != null ? type : Constants.PLAYLIST_ALL);
     }
 
     public String getType() {
-        return type;
+        return playlistType.getValue();
     }
 }

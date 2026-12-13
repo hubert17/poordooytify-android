@@ -138,7 +138,7 @@
 
         <SwitchPreference
             android:title="@string/settings_music_directory"
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:summary="@string/settings_music_directory_summary"
             android:key="music_directory_section_visibility" />
 
