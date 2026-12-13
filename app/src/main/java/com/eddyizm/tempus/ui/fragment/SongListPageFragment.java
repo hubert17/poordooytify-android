@@ -196,7 +196,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+            int headerHeight = bind.albumInfoSector.getHeight();
+            if (headerHeight > 0 && Math.abs(verticalOffset) >= (headerHeight * 0.7f)) {
                 bind.toolbar.setTitle(songListPageViewModel.toolbarTitle);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);

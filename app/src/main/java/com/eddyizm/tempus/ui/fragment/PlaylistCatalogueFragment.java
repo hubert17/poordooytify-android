@@ -73,10 +73,14 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     }
 
     private void init(Bundle args) {
-        if (args.getString(Constants.PLAYLIST_ALL) != null) {
+        if (args.getString(Constants.PLAYLIST_MINE) != null) {
+            playlistCatalogueViewModel.setType(Constants.PLAYLIST_MINE);
+        } else if (args.getString(Constants.PLAYLIST_ALL) != null) {
             playlistCatalogueViewModel.setType(Constants.PLAYLIST_ALL);
         } else if (args.getString(Constants.PLAYLIST_DOWNLOADED) != null) {
             playlistCatalogueViewModel.setType(Constants.PLAYLIST_DOWNLOADED);
+        } else {
+            playlistCatalogueViewModel.setType(Constants.PLAYLIST_ALL);
         }
     }
 
@@ -94,11 +98,17 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         });
 
 
+        boolean isMine = Constants.PLAYLIST_MINE.equals(playlistCatalogueViewModel.getType());
+        bind.playlistCatalogueTitleTextView.setText(
+                isMine ? R.string.library_title_my_playlists : R.string.playlist_catalogue_title_expanded
+        );
+
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
-                bind.toolbar.setTitle(R.string.playlist_catalogue_title);
+            int headerHeight = bind.albumInfoSector.getHeight();
+            if (headerHeight > 0 && Math.abs(verticalOffset) >= (headerHeight * 0.7f)) {
+                bind.toolbar.setTitle(isMine ? R.string.library_title_my_playlists : R.string.playlist_catalogue_title);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);
             }
