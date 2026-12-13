@@ -108,6 +108,11 @@
             app:destination="@id/allSongsFragment" />
     </fragment>
     <fragment
+        android:id="@+id/createPlaylistFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.CreatePlaylistFragment"
+        android:label="CreatePlaylistFragment"
+        tools:layout="@layout/fragment_create_playlist" />
+    <fragment
         android:id="@+id/downloadFragment"
         android:name="com.eddyizm.tempus.ui.fragment.DownloadFragment"
         android:label="DownloadFragment"

@@ -35,6 +35,8 @@ jobs:
 
       - name: Build Tempus Release APK
         id: build
+        env:
+          YTM_DECK_PLUGIN_TOKEN: ${{ secrets.YTM_DECK_PLUGIN_TOKEN }}
         run: |
           sed -ri '/org.gradle.toolchains.foojay-resolver-convention/d' settings.gradle
           bash ./gradlew assembleTempusRelease

@@ -32,6 +32,8 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build Tempus Debug APK
+        env:
+          YTM_DECK_PLUGIN_TOKEN: ${{ secrets.YTM_DECK_PLUGIN_TOKEN }}
         run: |
           bash ./gradlew assembleTempusDebug
 

@@ -26,3 +26,7 @@
 
 -keep class **.reflect.TypeToken { *; }
 -keep class * extends **.reflect.TypeToken
+
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

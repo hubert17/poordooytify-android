@@ -5,6 +5,7 @@ import androidx.annotation.Keep
 import androidx.core.content.edit
 import androidx.media3.common.Player
 import com.eddyizm.tempus.App
+import com.eddyizm.tempus.BuildConfig
 import com.eddyizm.tempus.model.HomeSector
 import com.eddyizm.tempus.subsonic.models.OpenSubsonicExtension
 import com.google.gson.Gson
@@ -28,6 +29,8 @@ object Preferences {
     private const val CUSTOM_HEADERS = "custom_headers"
     private const val BATTERY_OPTIMIZATION = "battery_optimization"
     private const val SERVER_ID = "server_id"
+    private const val YTM_DECK_URL = "ytm_deck_url"
+    private const val YTM_DECK_PLUGIN_TOKEN = "ytm_deck_plugin_token"
     private const val OPEN_SUBSONIC = "open_subsonic"
     private const val OPEN_SUBSONIC_EXTENSIONS = "open_subsonic_extensions"
     private const val LOCAL_ADDRESS = "local_address"
@@ -1299,6 +1302,18 @@ object Preferences {
     @JvmStatic
     fun setColorAccent(colorAccent: String) {
         App.getInstance().preferences.edit().putString(COLOR_ACCENT, colorAccent).apply()
+    }
+
+    @JvmStatic
+    fun getYtmDeckUrl(): String {
+        val custom = App.getInstance().preferences.getString(YTM_DECK_URL, null)?.trim()
+        return if (!custom.isNullOrEmpty()) custom else BuildConfig.YTM_DECK_URL
+    }
+
+    @JvmStatic
+    fun getYtmDeckPluginToken(): String {
+        val custom = App.getInstance().preferences.getString(YTM_DECK_PLUGIN_TOKEN, null)?.trim()
+        return if (!custom.isNullOrEmpty()) custom else BuildConfig.YTM_DECK_PLUGIN_TOKEN
     }
 
     /** A playlist or album offered as a launcher shortcut. */

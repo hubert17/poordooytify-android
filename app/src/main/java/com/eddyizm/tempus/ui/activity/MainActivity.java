@@ -583,6 +583,13 @@ public class MainActivity extends BaseActivity {
         Preferences.setDataSavingMode(false);
         Preferences.setStarredSyncEnabled(false);
         Preferences.setStarredAlbumsSyncEnabled(false);
+
+        try {
+            android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();
+            cookieManager.removeAllCookies(null);
+            cookieManager.flush();
+        } catch (Exception ignored) {
+        }
     }
 
     private void resetMusicSession() {

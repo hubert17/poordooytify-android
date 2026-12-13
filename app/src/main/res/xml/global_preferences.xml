@@ -678,6 +678,24 @@
 	</com.eddyizm.tempus.util.ClickablePreferenceCategory>
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory
+        android:key="settings_ytm_deck_category"
+        app:title="@string/settings_ytm_deck_title">
+        <EditTextPreference
+            android:key="ytm_deck_url"
+            android:title="@string/settings_ytm_deck_url_title"
+            app:summary="@string/settings_ytm_deck_url_summary"
+            android:dialogTitle="@string/settings_ytm_deck_url_title"
+            android:inputType="textUri"
+            android:singleLine="true" />
+        <EditTextPreference
+            android:key="ytm_deck_plugin_token"
+            android:title="@string/settings_ytm_deck_token_title"
+            app:summary="@string/settings_ytm_deck_token_summary"
+            android:dialogTitle="@string/settings_ytm_deck_token_title"
+            android:singleLine="true" />
+    </com.eddyizm.tempus.util.ClickablePreferenceCategory>
+
+    <com.eddyizm.tempus.util.ClickablePreferenceCategory
         android:key="settings_github_update_category_key"
         app:title="@string/settings_github_update">
         <Preference

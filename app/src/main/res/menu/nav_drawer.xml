@@ -19,6 +19,11 @@
                 android:title="@string/menu_library_label" />
 
             <item
+                android:id="@+id/createPlaylistFragment"
+                android:icon="@drawable/ic_create_playlist"
+                android:title="@string/menu_create_label" />
+
+            <item
                 android:id="@+id/downloadFragment"
                 android:icon="@drawable/ic_play_for_work"
                 android:title="@string/menu_download_label" />

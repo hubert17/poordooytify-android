@@ -2,6 +2,7 @@ package com.eddyizm.tempus.helper
 
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration.UI_MODE_NIGHT_MASK
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Color
@@ -27,6 +28,7 @@ import com.eddyizm.tempus.util.Preferences.getTheme
 import com.google.android.material.color.DynamicColors.applyToActivityIfAvailable
 import com.google.android.material.color.DynamicColorsOptions
 import com.google.android.material.elevation.SurfaceColors
+import java.util.Locale
 
 object ThemeHelper {
     private const val TAG = "ThemeHelper"
@@ -172,5 +174,36 @@ object ThemeHelper {
     fun themeSignature(): String {
         val accent = if (isDynamicColorAccent()) "DYNAMIC" else getColorAccent()
         return "${getTheme()}|${isDarkThemeBlack()}|$accent"
+    }
+
+    @JvmStatic
+    fun resolveEffectiveThemeMode(context: Context): String {
+        return when (getTheme()) {
+            DARK_MODE -> "dark"
+            LIGHT_MODE -> "light"
+            else -> {
+                val nightMask = context.resources.configuration.uiMode and UI_MODE_NIGHT_MASK
+                if (nightMask == UI_MODE_NIGHT_YES) "dark" else "light"
+            }
+        }
+    }
+
+    @JvmStatic
+    fun resolveEffectiveAccentHex(context: Context): String {
+        if (!isDynamicColorAccent()) {
+            val accent = getColorAccent()
+            if (accent.startsWith("HEX:", ignoreCase = true)) {
+                val hex = accent.removePrefix("HEX:").trim().removePrefix("#")
+                if (hex.matches(Regex("^[0-9a-fA-F]{6}$"))) {
+                    return "#${hex.lowercase(Locale.US)}"
+                }
+            }
+        }
+        val tv = TypedValue()
+        if (context.theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true)) {
+            val rgb = tv.data and 0x00FFFFFF
+            return String.format(Locale.US, "#%06x", rgb)
+        }
+        return "#22c57e"
     }
 }

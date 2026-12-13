@@ -4,6 +4,24 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+
+def ytmDeckUrl = System.getenv('YTM_DECK_URL')
+        ?: localProps.getProperty('ytmDeckUrl')
+        ?: 'https://ytm-deck.bernardgabon.com'
+
+def ytmDeckPluginToken = System.getenv('YTM_DECK_PLUGIN_TOKEN')
+        ?: localProps.getProperty('ytmDeckPluginToken')
+        ?: ''
+
+def escapeBuildConfig = { String v ->
+    '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
+}
+
 android {
     namespace = 'com.eddyizm.tempus'
     //noinspection GradleDependency
@@ -17,6 +35,8 @@ android {
 
         versionCode 57
         versionName '4.34.0-poordooytify.1'
+        buildConfigField "String", "YTM_DECK_URL", escapeBuildConfig(ytmDeckUrl)
+        buildConfigField "String", "YTM_DECK_PLUGIN_TOKEN", escapeBuildConfig(ytmDeckPluginToken)
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
         javaCompileOptions {

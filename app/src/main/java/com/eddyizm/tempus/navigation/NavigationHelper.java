@@ -80,6 +80,7 @@ public class NavigationHelper {
         int destId = destination.getId();
         return destId == R.id.homeFragment ||
                 destId == R.id.libraryFragment ||
+                destId == R.id.createPlaylistFragment ||
                 destId == R.id.downloadFragment ||
                 destId == R.id.allSongsFragment ||
                 destId == R.id.albumCatalogueFragment ||
