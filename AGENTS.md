@@ -148,9 +148,9 @@ Rules:
 
 ## Fork Sync & Branding Rules (Poordooytify)
 
-This repository (`hubert17/poordooytify-android`) is a fork of `eddyizm/tempus` (`upstream`). All fork customizations live across **44 files** organized in 6 layers below. When syncing a new `upstream` release, the preferred workflow is to branch directly from the upstream tag (`git checkout -b poordooytify-<version> <tag>`), re-apply these 6 layers cleanly, and audit `git diff --name-only <tag>..HEAD` against this manifest.
+This repository (`hubert17/poordooytify-android`) is a fork of `eddyizm/tempus` (`upstream`). All fork customizations live across **69 unique files** organized in 7 layers below. When syncing a new `upstream` release, the preferred workflow is to branch directly from the upstream tag (`git checkout -b poordooytify-<version> <tag>`), re-apply these 7 layers cleanly, and audit `git diff --name-only <tag>..HEAD` against this manifest.
 
-### Complete Customization Manifest (44 Files)
+### Complete Customization Manifest (69 Unique Files Across 7 Layers)
 
 1. **Layer 1 — Tracking & Repo (2 files)**:
    - `AGENTS.md` — Fork sync rules, customization manifest, and release tag workflow.
@@ -182,9 +182,15 @@ This repository (`hubert17/poordooytify-android`) is a fork of `eddyizm/tempus` 
    - `app/src/main/java/com/eddyizm/tempus/ui/fragment/ToolbarFragment.java` — Shows logged-in username subtitle instead of server name when no multi-library selector is active.
 6. **Layer 6 — Minimalist Fixed-Server Login (2 files)**:
    - `app/src/main/res/layout/fragment_login.xml` & `app/src/main/java/com/eddyizm/tempus/ui/fragment/LoginFragment.java` — Username + password only against `default_server_url` (`DEFAULT_SERVER_ID = "poordooytify_default_server"`), no server list / multi-server UI, and no `LoginActivity` launcher shortcut.
+7. **Layer 7 — YTM-Deck Plugin Integration & Playlist Ownership (31 files: 25 additional + 6 shared with Layers 2, 4 & 5)**:
+   - Shared with Layers 2/4/5 (6 files): `app/build.gradle` (`BuildConfig.YTM_DECK_URL` & `BuildConfig.YTM_DECK_PLUGIN_TOKEN`), `.github/workflows/github_release.yml` & `.github/workflows/github_prerelease.yml` (`secrets.YTM_DECK_PLUGIN_TOKEN` env injection), `app/src/main/java/com/eddyizm/tempus/util/Preferences.kt` (`getYtmDeckUrl`, `getYtmDeckPluginToken`), `app/src/main/res/xml/global_preferences.xml` (`settings_ytm_deck_category` overrides), `app/src/main/res/values/strings.xml` (Create tab & YTM-Deck strings).
+   - Build, Theme & Navigation (8 files): `app/proguard-rules.pro`, `app/src/main/java/com/eddyizm/tempus/helper/ThemeHelper.kt`, `app/src/main/res/drawable/ic_create_playlist.xml`, `app/src/main/res/menu/bottom_nav_menu.xml`, `app/src/main/res/menu/nav_drawer.xml`, `app/src/main/res/layout/activity_main.xml`, `app/src/main/res/navigation/nav_graph.xml`, `app/src/main/java/com/eddyizm/tempus/navigation/NavigationHelper.java`.
+   - Retained WebView & Cookie Hygiene (5 files): `app/src/main/java/com/eddyizm/tempus/util/CreatePluginUrlBuilder.kt`, `app/src/main/java/com/eddyizm/tempus/viewmodel/CreatePlaylistViewModel.kt`, `app/src/main/res/layout/fragment_create_playlist.xml`, `app/src/main/java/com/eddyizm/tempus/ui/fragment/CreatePlaylistFragment.kt`, `app/src/main/java/com/eddyizm/tempus/ui/activity/MainActivity.java`.
+   - 3-Tier `(@username)` Playlist Ownership & UI Display (10 files): `app/src/main/java/com/eddyizm/tempus/util/PlaylistOwnershipUtil.kt`, `app/src/main/java/com/eddyizm/tempus/database/dao/PlaylistDao.java`, `app/src/main/java/com/eddyizm/tempus/repository/PlaylistRepository.java`, `app/src/main/java/com/eddyizm/tempus/viewmodel/LibraryViewModel.java`, `app/src/main/java/com/eddyizm/tempus/ui/adapter/PlaylistHorizontalAdapter.java`, `app/src/main/java/com/eddyizm/tempus/ui/adapter/PlaylistDialogHorizontalAdapter.java`, `app/src/main/java/com/eddyizm/tempus/ui/fragment/PlaylistPageFragment.java`, `app/src/main/java/com/eddyizm/tempus/ui/fragment/bottomsheetdialog/PlaylistBottomSheetDialog.java`, `app/src/main/java/com/eddyizm/tempus/ui/fragment/bottomsheetdialog/PlaylistRowBottomSheetDialog.java`, `app/src/main/java/com/eddyizm/tempus/ui/dialog/PlaylistEditorDialog.java`.
+   - Unit Tests (2 files): `app/src/test/java/com/eddyizm/tempus/util/CreatePluginUrlBuilderTest.kt`, `app/src/test/java/com/eddyizm/tempus/util/PlaylistOwnershipUtilTest.kt`.
 
 ### Flag & Ask on Conflicts/Overwrites
-- Never silently overwrite any of the 44 fork customization files listed above.
+- Never silently overwrite any of the 69 fork customization files listed above.
 - If an `upstream` sync introduces a merge conflict or upstream change affecting any of these files (or `app/build.gradle` / `strings.xml`), **stop, flag the affected lines, and ask the user** how to proceed before finalizing the sync.
 
 ## Git Push & Release Tag Workflow (Poordooytify)
