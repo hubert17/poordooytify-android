@@ -1,5 +1,7 @@
 package com.eddyizm.tempus.repository;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -7,9 +9,15 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.eddyizm.tempus.App;
 import com.eddyizm.tempus.subsonic.base.ApiResponse;
+import com.eddyizm.tempus.subsonic.models.Artist;
 import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.subsonic.models.Directory;
+import com.eddyizm.tempus.subsonic.models.Index;
+import com.eddyizm.tempus.subsonic.models.Indexes;
 import com.eddyizm.tempus.subsonic.models.SubsonicResponse;
 import com.eddyizm.tempus.util.Constants.SeedType;
+import com.eddyizm.tempus.util.FlashbackFolderUtil;
+import com.eddyizm.tempus.util.Preferences;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -18,8 +26,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -31,6 +41,18 @@ public class SongRepository {
 
     private static final String TAG = "SongRepository";
     private static final ExecutorService PLAYBACK_REPORTS = Executors.newSingleThreadExecutor();
+    private static final ExecutorService FLASHBACK_COORDINATOR = Executors.newSingleThreadExecutor();
+    private static final ExecutorService FLASHBACK_IO_POOL = Executors.newFixedThreadPool(4);
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final int FLASHBACK_MAX_DIR_DEPTH = 6;
+
+    private static volatile String cachedYtmDeckCacheKey;
+    private static volatile String cachedYtmDeckDirId;
+
+    public static void clearYtmDeckFolderCache() {
+        cachedYtmDeckCacheKey = null;
+        cachedYtmDeckDirId = null;
+    }
 
     public interface MediaCallbackInternal {
         void onSongsAvailable(List<Child> songs);
@@ -358,6 +380,185 @@ public class SongRepository {
                 callback.accept(new ArrayList<>());
             }
         });
+    }
+
+    /**
+     * Fetches Flashback decade songs by combining Subsonic tag-based {@code getRandomSongs}
+     * with any tracks found under {@code /YTM-Deck/<decade>s/} and {@code /YTM-Deck/OPM/<decade>s/}.
+     */
+    public void fetchFlashbackDecadeSongs(int decadeStartYear, int maxNumber, Consumer<List<Child>> callback) {
+        FLASHBACK_COORDINATOR.execute(() -> {
+            Future<List<Child>> randomFuture = FLASHBACK_IO_POOL.submit(() -> fetchRandomSongsSync(maxNumber, decadeStartYear, decadeStartYear + 9));
+            List<Child> folderSongs = fetchYtmDeckDecadeFolderSongs(decadeStartYear);
+
+            List<Child> randomSongs;
+            try {
+                randomSongs = randomFuture.get();
+            } catch (Exception e) {
+                Log.w(TAG, "Failed fetching random songs for decade " + decadeStartYear, e);
+                randomSongs = new ArrayList<>();
+            }
+
+            List<Child> merged = FlashbackFolderUtil.mergeAndDeduplicate(randomSongs, folderSongs, maxNumber);
+            MAIN_HANDLER.post(() -> callback.accept(merged));
+        });
+    }
+
+    private List<Child> fetchRandomSongsSync(int number, int fromYear, int toYear) {
+        try {
+            Response<ApiResponse> response = App.getSubsonicClientInstance(false)
+                    .getAlbumSongListClient()
+                    .getRandomSongs(number, fromYear, toYear)
+                    .execute();
+            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getRandomSongs() != null) {
+                List<Child> returned = response.body().getSubsonicResponse().getRandomSongs().getSongs();
+                if (returned != null) return returned;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "getRandomSongs failed for " + fromYear + "-" + toYear, e);
+        }
+        return new ArrayList<>();
+    }
+
+    private List<Child> fetchYtmDeckDecadeFolderSongs(int decadeStartYear) {
+        List<Child> collected = new ArrayList<>();
+        String rootId = resolveYtmDeckRootDirId();
+        if (rootId == null) return collected;
+
+        Directory rootDir = fetchDirectorySync(rootId);
+        if (rootDir == null || rootDir.getChildren() == null) return collected;
+
+        List<String> decadeDirIds = new ArrayList<>();
+        List<String> subcategoryDirIds = new ArrayList<>();
+        for (Child child : rootDir.getChildren()) {
+            if (child == null || !child.isDir()) continue;
+            if (FlashbackFolderUtil.matchesDecadeFolder(child.getTitle(), decadeStartYear)) {
+                decadeDirIds.add(child.getId());
+            } else if (FlashbackFolderUtil.isSubcategoryContainer(child.getTitle())) {
+                subcategoryDirIds.add(child.getId());
+            }
+        }
+
+        if (!subcategoryDirIds.isEmpty()) {
+            List<Future<Directory>> subFutures = new ArrayList<>();
+            for (String subId : subcategoryDirIds) {
+                subFutures.add(FLASHBACK_IO_POOL.submit(() -> fetchDirectorySync(subId)));
+            }
+            for (Future<Directory> f : subFutures) {
+                try {
+                    Directory subDir = f.get();
+                    if (subDir == null || subDir.getChildren() == null) continue;
+                    for (Child child : subDir.getChildren()) {
+                        if (child != null && child.isDir() && FlashbackFolderUtil.matchesDecadeFolder(child.getTitle(), decadeStartYear)) {
+                            decadeDirIds.add(child.getId());
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        if (decadeDirIds.isEmpty()) return collected;
+
+        Set<String> visitedDirs = ConcurrentHashMap.newKeySet();
+        List<String> frontier = new ArrayList<>();
+        for (String id : decadeDirIds) {
+            if (id != null && !id.isEmpty() && visitedDirs.add(id)) {
+                frontier.add(id);
+            }
+        }
+
+        for (int depth = 0; depth < FLASHBACK_MAX_DIR_DEPTH && !frontier.isEmpty(); depth++) {
+            List<Future<Directory>> dirFutures = new ArrayList<>();
+            for (String dirId : frontier) {
+                dirFutures.add(FLASHBACK_IO_POOL.submit(() -> fetchDirectorySync(dirId)));
+            }
+            List<String> nextFrontier = new ArrayList<>();
+            for (Future<Directory> f : dirFutures) {
+                try {
+                    Directory dir = f.get();
+                    if (dir == null || dir.getChildren() == null) continue;
+                    for (Child child : dir.getChildren()) {
+                        if (child == null) continue;
+                        if (child.isDir()) {
+                            String childId = child.getId();
+                            if (!childId.isEmpty() && visitedDirs.add(childId)) {
+                                nextFrontier.add(childId);
+                            }
+                        } else {
+                            collected.add(child);
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            frontier = nextFrontier;
+        }
+        return collected;
+    }
+
+    private String resolveYtmDeckRootDirId() {
+        String serverId = Preferences.getServerId();
+        String folderId = Preferences.getActiveMusicFolderId();
+        String cacheKey = (serverId != null ? serverId : "") + "|" + (folderId != null ? folderId : "");
+        if (cacheKey.equals(cachedYtmDeckCacheKey) && cachedYtmDeckDirId != null) {
+            return cachedYtmDeckDirId;
+        }
+        try {
+            Response<ApiResponse> response = App.getSubsonicClientInstance(false)
+                    .getBrowsingClient()
+                    .getIndexes(folderId, null)
+                    .execute();
+            if (!response.isSuccessful() || response.body() == null) return null;
+            Indexes indexes = response.body().getSubsonicResponse().getIndexes();
+            if (indexes == null) return null;
+
+            String foundId = null;
+            if (indexes.getIndices() != null) {
+                for (Index index : indexes.getIndices()) {
+                    if (index == null || index.getArtists() == null) continue;
+                    for (Artist artist : index.getArtists()) {
+                        if (artist != null && FlashbackFolderUtil.isYtmDeckRoot(artist.getName()) && artist.getId() != null) {
+                            foundId = artist.getId();
+                            break;
+                        }
+                    }
+                    if (foundId != null) break;
+                }
+            }
+            if (foundId == null && indexes.getChildren() != null) {
+                for (Child child : indexes.getChildren()) {
+                    if (child != null && child.isDir() && FlashbackFolderUtil.isYtmDeckRoot(child.getTitle())) {
+                        foundId = child.getId();
+                        break;
+                    }
+                }
+            }
+            if (foundId != null) {
+                cachedYtmDeckCacheKey = cacheKey;
+                cachedYtmDeckDirId = foundId;
+            }
+            return foundId;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed resolving /YTM-Deck/ directory", e);
+            return null;
+        }
+    }
+
+    private Directory fetchDirectorySync(String directoryId) {
+        if (directoryId == null || directoryId.isEmpty()) return null;
+        try {
+            Response<ApiResponse> response = App.getSubsonicClientInstance(false)
+                    .getBrowsingClient()
+                    .getMusicDirectory(directoryId)
+                    .execute();
+            if (response.isSuccessful() && response.body() != null) {
+                return response.body().getSubsonicResponse().getDirectory();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "getMusicDirectory failed for id=" + directoryId, e);
+        }
+        return null;
     }
 
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre) {

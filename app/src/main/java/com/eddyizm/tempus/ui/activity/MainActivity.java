@@ -583,6 +583,7 @@ public class MainActivity extends BaseActivity {
         Preferences.setDataSavingMode(false);
         Preferences.setStarredSyncEnabled(false);
         Preferences.setStarredAlbumsSyncEnabled(false);
+        com.eddyizm.tempus.repository.SongRepository.clearYtmDeckFolderCache();
 
         try {
             android.webkit.CookieManager cookieManager = android.webkit.CookieManager.getInstance();

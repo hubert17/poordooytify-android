@@ -132,7 +132,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 songRepository.fetchSongsByGenres(filters, onResult);
                 break;
             case Constants.MEDIA_BY_YEAR:
-                songRepository.fetchRandomSample(maxNumberByYear, year, year + 10, onResult);
+                songRepository.fetchFlashbackDecadeSongs(year, maxNumberByYear, onResult);
                 break;
             case Constants.MEDIA_STARRED:
                 songRepository.fetchStarredSongs(onResult);
