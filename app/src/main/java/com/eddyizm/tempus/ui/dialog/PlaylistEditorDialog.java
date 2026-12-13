@@ -19,10 +19,14 @@ import com.eddyizm.tempus.interfaces.PlaylistCallback;
 import com.eddyizm.tempus.repository.PlaylistRepository;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.util.Constants;
+import com.eddyizm.tempus.util.OwnershipTier;
+import com.eddyizm.tempus.util.ParsedPlaylistOwnership;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlaylistEditorViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public class PlaylistEditorDialog extends DialogFragment {
@@ -93,7 +97,17 @@ public class PlaylistEditorDialog extends DialogFragment {
             playlistEditorViewModel.setPlaylistToEdit(args.getParcelable(Constants.PLAYLIST_OBJECT));
 
             if (!isRestored && playlistEditorViewModel.getPlaylistToEdit() != null) {
-                bind.playlistNameTextView.setText(playlistEditorViewModel.getPlaylistToEdit().getName());
+                Playlist editing = playlistEditorViewModel.getPlaylistToEdit();
+                ParsedPlaylistOwnership parsed = PlaylistOwnershipUtil.parse(
+                        editing.getName(),
+                        editing.getOwner(),
+                        Preferences.getUser()
+                );
+                if (parsed.getTaggedOwner() != null && parsed.getTier() == OwnershipTier.MINE) {
+                    bind.playlistNameTextView.setText(parsed.getCleanTitle());
+                } else {
+                    bind.playlistNameTextView.setText(editing.getName());
+                }
             }
         }
     }
@@ -137,6 +151,18 @@ public class PlaylistEditorDialog extends DialogFragment {
                 if (playlistEditorViewModel.getSongsToAdd() != null) {
                     playlistEditorViewModel.createPlaylist(playlistName, callback);
                 } else if (playlistEditorViewModel.getPlaylistToEdit() != null) {
+                    Playlist editing = playlistEditorViewModel.getPlaylistToEdit();
+                    ParsedPlaylistOwnership parsed = PlaylistOwnershipUtil.parse(
+                            editing.getName(),
+                            editing.getOwner(),
+                            Preferences.getUser()
+                    );
+                    if (parsed.getTaggedOwner() != null && parsed.getTier() == OwnershipTier.MINE) {
+                        String suffix = " (@" + parsed.getTaggedOwner() + ")";
+                        if (!playlistName.toLowerCase(Locale.US).endsWith(suffix.toLowerCase(Locale.US))) {
+                            playlistName = playlistName + suffix;
+                        }
+                    }
                     playlistEditorViewModel.renamePlaylist(playlistName, callback);
                 }
             }

@@ -12,7 +12,8 @@ import com.eddyizm.tempus.databinding.ItemHorizontalPlaylistDialogBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
+import com.eddyizm.tempus.util.Preferences;
 
 import java.util.Collections;
 import java.util.List;
@@ -37,9 +38,12 @@ public class PlaylistDialogHorizontalAdapter extends RecyclerView.Adapter<Playli
     @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
         Playlist playlist = playlists.get(position);
+        String currentUser = Preferences.getUser();
 
-        holder.item.playlistDialogTitleTextView.setText(playlist.getName());
-        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        holder.item.playlistDialogTitleTextView.setText(PlaylistOwnershipUtil.displayTitle(playlist, currentUser));
+        holder.item.playlistDialogCountTextView.setText(
+                PlaylistOwnershipUtil.formatSubtitle(holder.itemView.getContext(), playlist, currentUser)
+        );
     }
 
     @Override

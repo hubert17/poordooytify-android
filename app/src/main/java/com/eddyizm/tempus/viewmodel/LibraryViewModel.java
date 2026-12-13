@@ -3,11 +3,13 @@ package com.eddyizm.tempus.viewmodel;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.OptIn;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
+import androidx.media3.common.util.UnstableApi;
 
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.repository.ArtistRepository;
@@ -20,6 +22,7 @@ import com.eddyizm.tempus.subsonic.models.Genre;
 import com.eddyizm.tempus.subsonic.models.Indexes;
 import com.eddyizm.tempus.subsonic.models.MusicFolder;
 import com.eddyizm.tempus.subsonic.models.Playlist;
+import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
 
 import java.util.List;
@@ -36,7 +39,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
     private final MutableLiveData<Indexes> indexes = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>(null);
+    private LiveData<List<Playlist>> playlistSample;
     private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>(null);
@@ -132,9 +135,11 @@ public class LibraryViewModel extends AndroidViewModel {
         return sampleGenres;
     }
 
+    @OptIn(markerClass = UnstableApi.class)
     public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
-        if (playlistSample.getValue() == null) {
-            playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
+        if (playlistSample == null) {
+            playlistRepository.refreshAllPlaylists();
+            playlistSample = playlistRepository.getSortedPlaylistsPreview(Constants.PLAYLIST_ORDER_BY_LAST_UPDATED, 10);
         }
 
         return playlistSample;
@@ -152,7 +157,8 @@ public class LibraryViewModel extends AndroidViewModel {
         genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
     }
 
+    @OptIn(markerClass = UnstableApi.class)
     public void refreshPlaylistSample(LifecycleOwner owner) {
-        playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
+        playlistRepository.refreshAllPlaylists();
     }
 }

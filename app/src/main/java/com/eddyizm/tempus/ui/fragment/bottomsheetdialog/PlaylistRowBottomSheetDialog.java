@@ -30,7 +30,7 @@ import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.ExternalAudioWriter;
 import com.eddyizm.tempus.util.LiveDataUtils;
 import com.eddyizm.tempus.util.MappingUtil;
-import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -72,12 +72,13 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
                 .build()
                 .into(coverPlaylist);
 
+        String currentUser = Preferences.getUser();
         TextView titlePlaylist = view.findViewById(R.id.playlist_title_text_view);
-        titlePlaylist.setText(playlist.getName());
+        titlePlaylist.setText(PlaylistOwnershipUtil.displayTitle(playlist, currentUser));
         titlePlaylist.setSelected(true);
 
         TextView countPlaylist = view.findViewById(R.id.playlist_count_text_view);
-        countPlaylist.setText(view.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        countPlaylist.setText(PlaylistOwnershipUtil.formatSubtitle(view.getContext(), playlist, currentUser));
 
         view.findViewById(R.id.play_row).setOnClickListener(v -> withSongs((activity, songs) -> {
             MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), songs, 0);
@@ -147,7 +148,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
 
         view.findViewById(R.id.delete_row).setOnClickListener(v -> deleteDialog = new MaterialAlertDialogBuilder(requireActivity())
                 .setTitle(R.string.playlist_editor_dialog_neutral_button)
-                .setMessage(playlist.getName())
+                .setMessage(PlaylistOwnershipUtil.displayTitle(playlist, Preferences.getUser()))
                 .setPositiveButton(R.string.playlist_editor_dialog_neutral_button, (dialog, which) -> {
                     // The sheet is dismissed at the confirmation, so the request's result is
                     // reported on the application context.

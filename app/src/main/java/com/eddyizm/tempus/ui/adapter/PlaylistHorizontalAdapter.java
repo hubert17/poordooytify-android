@@ -16,12 +16,14 @@ import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
+import com.eddyizm.tempus.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHorizontalAdapter.ViewHolder> implements Filterable {
     private final ClickCallback click;
@@ -37,10 +39,13 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
             if (constraint == null || constraint.length() == 0) {
                 filteredList.addAll(playlistsFull);
             } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
+                String filterPattern = constraint.toString().toLowerCase(Locale.US).trim();
+                String currentUser = Preferences.getUser();
 
                 for (Playlist item : playlistsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    String rawName = item.getName() != null ? item.getName().toLowerCase(Locale.US) : "";
+                    String cleanName = PlaylistOwnershipUtil.displayTitle(item, currentUser).toLowerCase(Locale.US);
+                    if (cleanName.contains(filterPattern) || rawName.contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }
@@ -78,9 +83,12 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
     @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
         Playlist playlist = playlists.get(position);
+        String currentUser = Preferences.getUser();
 
-        holder.item.playlistTitleTextView.setText(playlist.getName());
-        holder.item.playlistSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        holder.item.playlistTitleTextView.setText(PlaylistOwnershipUtil.displayTitle(playlist, currentUser));
+        holder.item.playlistSubtitleTextView.setText(
+                PlaylistOwnershipUtil.formatSubtitle(holder.itemView.getContext(), playlist, currentUser)
+        );
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist)
@@ -141,9 +149,15 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
     }
 
     public void sort(String order) {
+        String currentUser = Preferences.getUser();
         switch (order) {
             case Constants.PLAYLIST_ORDER_BY_NAME:
-                playlists.sort(Comparator.comparing(Playlist::getName));
+                playlists.sort(
+                        Comparator.comparingInt((Playlist p) ->
+                                        PlaylistOwnershipUtil.parse(p.getName(), p.getOwner(), currentUser).getTier().getRank())
+                                .thenComparing(p ->
+                                        PlaylistOwnershipUtil.displayTitle(p, currentUser).toLowerCase(Locale.US))
+                );
                 break;
             case Constants.PLAYLIST_ORDER_BY_RANDOM:
                 Collections.shuffle(playlists);

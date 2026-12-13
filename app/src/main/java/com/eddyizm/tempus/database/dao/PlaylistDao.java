@@ -64,39 +64,51 @@ public interface PlaylistDao {
     void updateVisibility(String playlistId, Boolean isUniversal);
 
     /**
-     * Full list query used by PlaylistCatalogueFragment.
+     * Full list query used by PlaylistCatalogueFragment and PlaylistChooserDialog.
      */
     @Query("SELECT p.*, (pp.playlistId IS NOT NULL) AS isPinned " +
        "FROM playlist p " +
        "LEFT JOIN pinned_playlist pp ON p.id = pp.playlistId " +
        "ORDER BY " +
-       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_PINNED' THEN pp.playlistId IS NOT NULL END DESC, " +
-       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN p.name END ASC, " +
+       "CASE " +
+       "  WHEN (:currentUser != '' AND LOWER(TRIM(p.name)) LIKE '% (@' || LOWER(:currentUser) || ')') THEN 0 " +
+       "  WHEN TRIM(p.name) LIKE '% (@%)' THEN 2 " +
+       "  WHEN (:currentUser != '' AND LOWER(IFNULL(p.owner, '')) = LOWER(:currentUser)) THEN 0 " +
+       "  ELSE 1 " +
+       "END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN LOWER(p.name) END ASC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_DATE' THEN p.created END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_SONGS' THEN p.songCount END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_LAST_PLAYED' THEN p.lastPlayed END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_LAST_UPDATED' THEN p.changed END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_BOTH' THEN MAX(p.lastPlayed, IFNULL(p.changed, 0)) END DESC")
-    LiveData<List<Playlist>> getSortedPlaylists(String sortMethod);
+    LiveData<List<Playlist>> getSortedPlaylists(String sortMethod, String currentUser);
 
     /**
-     * Preview query used by HomeViewModel.
-     * Includes a LIMIT clause to only return a subset (e.g., 5 items).
+     * Preview query used by HomeViewModel and LibraryViewModel.
+     * Includes a LIMIT clause to only return a subset (e.g., 10 or 20 items).
      */
     @Query("SELECT p.*, (pp.playlistId IS NOT NULL) AS isPinned " +
        "FROM playlist p " +
        "LEFT JOIN pinned_playlist pp ON p.id = pp.playlistId " +
        "ORDER BY " +
-       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_PINNED' THEN pp.playlistId IS NOT NULL END DESC, " +
-       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN p.name END ASC, " +
+       "CASE " +
+       "  WHEN (:currentUser != '' AND LOWER(TRIM(p.name)) LIKE '% (@' || LOWER(:currentUser) || ')') THEN 0 " +
+       "  WHEN TRIM(p.name) LIKE '% (@%)' THEN 2 " +
+       "  WHEN (:currentUser != '' AND LOWER(IFNULL(p.owner, '')) = LOWER(:currentUser)) THEN 0 " +
+       "  ELSE 1 " +
+       "END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_RANDOM' THEN RANDOM() END ASC, " +
+       "CASE WHEN :sortMethod = 'ORDER_BY_NAME' THEN LOWER(p.name) END ASC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_DATE' THEN p.created END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_SONGS' THEN p.songCount END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_LAST_PLAYED' THEN p.lastPlayed END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_LAST_UPDATED' THEN p.changed END DESC, " +
        "CASE WHEN :sortMethod = 'ORDER_BY_BOTH' THEN MAX(p.lastPlayed, IFNULL(p.changed, 0)) END DESC " +
        "LIMIT :limit")
-    LiveData<List<Playlist>> getSortedPlaylistsPreview(String sortMethod, int limit);
+    LiveData<List<Playlist>> getSortedPlaylistsPreview(String sortMethod, String currentUser, int limit);
 
 }

@@ -46,6 +46,7 @@ import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.PlaylistPageViewModel;
@@ -140,8 +141,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             if (name != null && playlistArg.getId().equals(result.getString(PlaylistEditorDialog.KEY_PLAYLIST_ID)) && playlistPageViewModel.getPlaylist() != null) {
                 playlistPageViewModel.getPlaylist().setName(name);
                 if (bind != null) {
-                    bind.animToolbar.setTitle(name);
-                    bind.playlistNameLabel.setText(name);
+                    String displayName = PlaylistOwnershipUtil.displayTitle(playlistPageViewModel.getPlaylist(), Preferences.getUser());
+                    bind.animToolbar.setTitle(displayName);
+                    bind.playlistNameLabel.setText(displayName);
                 }
             }
         });
@@ -259,8 +261,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                     playlistPageViewModel.getPlaylist().setName(name);
 
                     if (bind != null) {
-                        bind.animToolbar.setTitle(name);
-                        bind.playlistNameLabel.setText(name);
+                        String displayName = PlaylistOwnershipUtil.displayTitle(playlistPageViewModel.getPlaylist(), Preferences.getUser());
+                        bind.animToolbar.setTitle(displayName);
+                        bind.playlistNameLabel.setText(displayName);
                     }
                 }
             });
@@ -333,9 +336,10 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
         }
 
-        bind.animToolbar.setTitle(playlistPageViewModel.getPlaylist().getName());
+        String displayName = PlaylistOwnershipUtil.displayTitle(playlistPageViewModel.getPlaylist(), Preferences.getUser());
+        bind.animToolbar.setTitle(displayName);
 
-        bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
+        bind.playlistNameLabel.setText(displayName);
         bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, playlistPageViewModel.getPlaylist().getSongCount()));
         bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
 

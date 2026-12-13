@@ -169,14 +169,24 @@ public class PlaylistRepository {
         return listLivePlaylists;
     }
 
+    private static String normalizedCurrentUser() {
+        String u = Preferences.getUser();
+        if (u == null) return "";
+        String trimmed = u.trim();
+        while (trimmed.startsWith("@")) {
+            trimmed = trimmed.substring(1).trim();
+        }
+        return trimmed;
+    }
+
     @androidx.media3.common.util.UnstableApi
     public LiveData<List<Playlist>> getSortedPlaylists(String sortOrder) {
         android.util.Log.d("TempusLog", "Repo reaching DAO with: " + sortOrder);
-        return playlistDao.getSortedPlaylists(sortOrder);
+        return playlistDao.getSortedPlaylists(sortOrder, normalizedCurrentUser());
     }
 
     public LiveData<List<Playlist>> getSortedPlaylistsPreview(String sortOrder, int limit) {
-        return playlistDao.getSortedPlaylistsPreview(sortOrder, limit);
+        return playlistDao.getSortedPlaylistsPreview(sortOrder, normalizedCurrentUser(), limit);
     }
 
     public MutableLiveData<List<Child>> getPlaylistSongs(String id) {

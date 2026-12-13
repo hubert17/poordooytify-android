@@ -21,7 +21,8 @@ import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.PlaylistWithSongs;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.util.Constants;
-import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.PlaylistOwnershipUtil;
+import com.eddyizm.tempus.util.Preferences;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -76,13 +77,14 @@ public class PlaylistBottomSheetDialog extends BottomSheetDialogFragment impleme
                 .build()
                 .into(coverPlaylist);
 
+        String currentUser = Preferences.getUser();
         TextView titlePlaylist = view.findViewById(R.id.playlist_title_text_view);
-        titlePlaylist.setText(playlist.getName());
+        titlePlaylist.setText(PlaylistOwnershipUtil.displayTitle(playlist, currentUser));
 
         titlePlaylist.setSelected(true);
 
         TextView countPlaylist = view.findViewById(R.id.playlist_count_text_view);
-        countPlaylist.setText(view.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        countPlaylist.setText(PlaylistOwnershipUtil.formatSubtitle(view.getContext(), playlist, currentUser));
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
         playNext.setOnClickListener(v -> {
